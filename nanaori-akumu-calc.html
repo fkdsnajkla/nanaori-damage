@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ナナオリ アクム戦 計算機</title>
+<meta name="claude:search" content="七つの大罪：Origin（ナナオリ）の騎士団ボス戦「魔獣アクム」用の計算ツール。5キャラ分のステータスとスキル（通常・特殊・必殺技・スイッチ）を入力し、アクムのレベル1〜30ごとの与ダメージ、必要ラウンド数、到達レベル、スコアの見積もりを表示する。非公式。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#faf8f3;--card:#fff;--tx:#2a2620;--sub:#7a7468;--bd:#e3ddd0;--ac2:#8a5a00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17150f;--card:#221f17;--tx:#efe9da;--sub:#a39b88;--bd:#3a3528;--ac2:#f0c978}}
+:root[data-theme="dark"]{--bg:#17150f;--card:#221f17;--tx:#efe9da;--sub:#a39b88;--bd:#3a3528;--ac2:#f0c978}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:8px 0 12px}
+section{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+h2{font-size:14px;margin:0 0 8px;color:var(--ac2)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g3{grid-template-columns:1fr 1fr 1fr}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--sub)}
+input,select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:7px;width:100%;min-width:0}
+.chk{flex-direction:row;align-items:center;gap:8px;font-size:13px;color:var(--tx)}
+.chk input{width:auto}
+.sum{font-size:13px;margin-top:8px;color:var(--sub)}
+details{border:1px solid var(--bd);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+summary{cursor:pointer;font-size:14px}
+summary span{color:var(--ac2);font-size:12px}
+.sk{border-top:1px solid var(--bd);padding-top:8px;margin-top:8px}
+.res{display:flex;gap:6px;margin-top:6px}
+.res div{flex:1;background:var(--bg);border-radius:8px;padding:6px;text-align:center;font-size:11px;color:var(--sub)}
+.res b{display:block;font-size:15px;color:var(--tx)}
+.res .av b,.big{color:var(--ac2)!important}
+.big{font-size:20px!important}
+.tw{overflow-x:auto;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}
+th,td{padding:4px 8px;text-align:right;border-bottom:1px solid var(--bd)}
+th{color:var(--sub);font-weight:600}
+tr.on td{background:var(--bg);color:var(--ac2);font-weight:700}
+.warn{font-size:12px;color:var(--sub);margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>ナナオリ アクム戦 計算機</h1>
+<section><h2>① 使うキャラ（5人まで。使わない枠は攻撃力0のままでOK）</h2><div id="chars"></div></section>
+<section><h2>② アクム共通の設定</h2><div class="g" id="en"></div>
+<p class="warn">防御・クリダメ防御・HPは下の表（レベルごと）から自動で入ります。属性耐性は、画面の表示が50%、注釈が−30%でずれていたため、ゲーム内で確認して直してください。</p></section>
+<section><h2>③ 結果（ラウンド＝5人がスキルを一式使うこと）</h2>
+<div class="g" style="margin-bottom:8px"><label>見るレベル（キャラ別・表の色）<select id="selSel"></select></label><label>開始レベル（シミュレーション）<select id="stSel"></select></label></div>
+<div class="res"><div>到達レベル<b class="big" id="rl"></b></div><div>削ったレベル数<b class="big" id="rv"></b></div><div>スコア（約）<b class="big" id="sc"></b></div></div>
+<div class="tw"><table><thead><tr><th>Lv</th><th>HP</th><th>防御</th><th>クリ防御</th><th>1ラウンド期待</th><th>必要ラウンド</th></tr></thead><tbody id="tb"></tbody></table></div></section>
+</main>
+<script>
+const HP=[2090121,2926169,4017631,5415766,7170474,9335957,11968697,15116465,18819999,23110958,28033593,33584244,39797329,46642470,54151907,62274693,70993151,80222260,89929154,100091148,144131253,204666379,286532931,395415445,537765005,720605106,951198740,1236558362,1582794704,1994321327];
+const DF=[3454,4161,5045,6009,7054,8316,9819,11436,13165,14453,17891,19521,21333,23326,25500,27674,30029,32747,35464,38544,40175,43919,47735,51811,56152,60575,65271,70051,75113,80264];
+const CD=[50,54,58.32,62.99,68.03,73.47,79.35,85.7,92.56,99.96,107.96,116.6,125.93,136,146.88,158.63,171.32,185.03,199.83,215.82,358.06,380.1,400,400,400,400,400,400,400,400];
+const SKN=["通常スキル","特殊スキル","必殺技","スイッチスキル"],DC=[100,300,1000,200],DH=[10,3,1,1];
+const ST=[["base","基礎攻撃力"],["equip","装備攻撃力"],["atkInc","攻撃力増加率 %"],["elemAtk","属性攻撃力"],["elemAtkInc","属性攻撃力増加率 %"],["cc","クリ率 %"],["cd","クリダメ増加率 %"],["dmgAll","全体ダメ増加 %"],["dmgElem","属性ダメ増加 %"],["resDown","属性耐性減少 %"],["defDown","防御力減少 %"],["elemDefDown","属性防御力減少 %"],["ignore","防御無視率 %"]];
+const S1={base:4750,equip:6597,atkInc:66,cc:54,cd:140};
+const EN=[["resist","属性耐性 %（−で通りやすい）",-30],["ccr","クリ耐性 %（表：40）",40],["ignRes","無視耐性 %（表：忍耐9）",9],["taken","受けるダメ増加 %",0],["back","背面ダメ増加 %（要確認）",0],["defK","防御定数（推定5128）",5128],["perLv","1レベルのスコア",200],["rounds","挑戦中に回すラウンド数",20]];
+const v={selLv:10,startLv:1};
+const f=n=>Math.round(n).toLocaleString("ja-JP");
+const chars=[0,1,2,3,4].map(i=>({n:"キャラ"+(i+1),s:Object.fromEntries(ST.map(([k])=>[k,i?0:(S1[k]||0)])),k:SKN.map((n,j)=>({c:DC[j],h:DH[j],d:0,b:j<2}))}));
+(function(){const el=document.getElementById("en");EN.forEach(([k,l,d])=>{v[k]=d;const lb=document.createElement("label");lb.textContent=l;const i=document.createElement("input");i.type="number";i.step="any";i.inputMode="decimal";i.value=d;i.oninput=()=>{v[k]=parseFloat(i.value)||0;calc()};lb.appendChild(i);el.appendChild(lb)})})();
+const box=document.getElementById("chars");
+chars.forEach((ch,i)=>{const d=document.createElement("details");if(!i)d.open=true;
+d.innerHTML=`<summary><b id="nm${i}">${ch.n}</b>　<span id="cs${i}"></span></summary><label style="margin-top:8px">名前<input value="${ch.n}" data-c="${i}" data-g="n"></label><div class="g" style="margin-top:8px">${ST.map(([k,l])=>`<label>${l}<input type="number" step="any" inputmode="decimal" value="${ch.s[k]}" data-c="${i}" data-g="s" data-k="${k}"></label>`).join("")}</div><div class="sum" id="as${i}"></div>${ch.k.map((s,j)=>`<div class="sk"><b>${SKN[j]}</b><div class="g g3" style="margin-top:6px"><label>倍率 %<input type="number" step="any" value="${s.c}" data-c="${i}" data-g="k" data-j="${j}" data-k="c"></label><label>回数<input type="number" step="any" value="${s.h}" data-c="${i}" data-g="k" data-j="${j}" data-k="h"></label><label>個別ダメ+ %<input type="number" step="any" value="${s.d}" data-c="${i}" data-g="k" data-j="${j}" data-k="d"></label></div><label class="chk" style="margin-top:6px"><input type="checkbox" ${s.b?"checked":""} data-c="${i}" data-g="k" data-j="${j}" data-k="b">背面から当てる</label><div class="res" id="r${i}_${j}"></div></div>`).join("")}`;
+box.appendChild(d)});
+box.oninput=e=>{const t=e.target,c=chars[t.dataset.c];if(!c)return;const g=t.dataset.g;
+if(g==="n"){c.n=t.value;document.getElementById("nm"+t.dataset.c).textContent=t.value}
+else if(g==="s")c.s[t.dataset.k]=parseFloat(t.value)||0;
+else{const s=c.k[t.dataset.j],k=t.dataset.k;s[k]=k==="b"?t.checked:(parseFloat(t.value)||0)}
+calc()};
+["selSel","stSel"].forEach((id,j)=>{const s=document.getElementById(id);for(let L=1;L<=30;L++)s.add(new Option("Lv"+L,L));s.value=j?1:10;s.onchange=()=>{v[j?"startLv":"selLv"]=+s.value;calc()}});
+const atkOf=p=>(p.base+p.equip)*(1+p.atkInc/100)+p.elemAtk*(1+p.elemAtkInc/100);
+function at(L,c,s){const p=c.s,i=Math.min(30,Math.max(1,Math.round(L)))-1;
+const rr=v.resist<0?v.resist:Math.max(0,v.resist-p.resDown);
+const elem=Math.max(0,1+p.dmgElem/100-rr/100);
+const decay=DF[i]/Math.max(1,v.defK)*(1-Math.min(100,p.defDown)/100)*(1-Math.min(100,p.elemDefDown)/100);
+const dff=Math.min(1,1/(1+decay)+Math.max(0,p.ignore-v.ignRes)/100);
+const cm=1+Math.max(0,p.cd-CD[i])/100;
+const cr=Math.min(1,Math.max(0,(p.cc-v.ccr)/100));
+const dmg=Math.max(0,1+(p.dmgAll+v.taken+s.d)/100);
+const n=atkOf(p)*s.c/100*dmg*elem*dff*(s.b?1+v.back/100:1)*s.h;
+return [n,n*cm,n*(1+cr*(cm-1))]}
+const cdm=(L,c)=>c.k.reduce((a,s)=>a+at(L,c,s)[2],0);
+const rd=L=>chars.reduce((a,c)=>a+cdm(L,c),0);
+function calc(){
+const sel=Math.round(v.selLv);
+chars.forEach((c,i)=>{
+document.getElementById("as"+i).textContent="総合攻撃力："+f(atkOf(c.s));
+document.getElementById("cs"+i).textContent="Lv"+sel+" 1ラウンド期待 "+f(cdm(sel,c));
+c.k.forEach((s,j)=>{const r=at(sel,c,s);document.getElementById("r"+i+"_"+j).innerHTML=`<div>Lv${sel} 通常<b>${f(r[0])}</b></div><div>クリティカル<b>${f(r[1])}</b></div><div class="av">期待値<b>${f(r[2])}</b></div>`})});
+let lvl=Math.round(v.startLv),left=HP[lvl-1];const R=Math.min(10000,Math.max(0,Math.round(v.rounds)));
+for(let k=0;k<R&&lvl<=30;k++){left-=rd(lvl);if(left<=0){lvl++;if(lvl<=30)left=HP[lvl-1]}}
+const cap=lvl>30;const frac=cap?0:1-left/HP[lvl-1];const done=(cap?30:lvl-1+Math.max(0,frac))-(Math.round(v.startLv)-1);
+document.getElementById("rl").textContent=cap?"Lv30 撃破":"Lv"+lvl+"（"+Math.round(frac*100)+"%）";
+document.getElementById("rv").textContent=done.toFixed(2);
+document.getElementById("sc").textContent=f(done*v.perLv)+" 点";
+document.getElementById("tb").innerHTML=HP.map((h,i)=>{const e=rd(i+1);return `<tr data-l="${i+1}" onclick="pick(${i+1})"${i+1===sel?' class="on"':""}><td>${i+1}</td><td>${f(h)}</td><td>${f(DF[i])}</td><td>${CD[i]}%</td><td>${f(e)}</td><td>${e>0?(h/e).toFixed(1):"-"}</td></tr>`}).join("");
+}
+function pick(L){document.getElementById("selSel").value=L;v.selLv=L;calc()}
+calc();
+</script>
+</body>
+</html>
